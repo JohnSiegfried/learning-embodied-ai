@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SO-101 · 仿真实验台</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:4vw;background:#f4f4ee;color:#122e32;font:16px/1.7 system-ui,"Microsoft Yahei"}header,section,nav{display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:space-between}header{border-bottom:2px solid;padding-bottom:18px;letter-spacing:2px}h1{font-size:clamp(32px,5vw,58px);line-height:1.2;margin:38px 0 16px}p{margin:8px 0 20px}a{color:#116a60}article{background:#fff;padding:22px;border-radius:14px;flex:1;min-width:min(100%,280px)}nav{gap:8px;margin:24px 0}button,select{font:inherit;border:1px solid #bdc9c6;background:transparent;border-radius:8px;color:inherit;padding:8px 12px;cursor:pointer}button[aria-pressed=true],button:hover{color:white;background:#115d56}section{align-items:stretch}article:last-child{flex:2;background:#102e33;color:white}small{color:#89dccc}svg{display:block;width:100%;margin:10px 0}input{width:100%;accent-color:#116a60}strong{display:block;font-size:26px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf5ef;padding:10px}footer{margin-top:26px}#stats{color:#ffbc76}
+</style>
+<header><b>SO–101　/　SIM LAB</b><span>01　场景与动作　·　离线实验台</span></header>
+<h1>从一次落球到六路控制</h1><p>先预测，再运行。选择一课查看实验命令，导入第 5 课 CSV 检查底座跟踪。数据只在本页处理。</p>
+<nav id="tabs"></nav><section><article><b id="name"></b><p id="goal"></p><pre id="cmd"></pre><a id="note">阅读讲义源文件 ↗</a><hr><label>球心高度 <output id="height"></output> m<input id="h" type="range" min="15" max="150" value="50"></label><strong id="fall"></strong>理论首次触地 · 半径 4 cm<br>重力加速度 9.81 m/s²</article>
+<article><small>05　/　SHOULDER PAN</small><h2>目标角与实测角</h2><label>每次更新间隔 <select id="hold"><option value="1">1 步 · 200 Hz</option><option value="4">4 步 · 50 Hz</option><option value="20">20 步 · 10 Hz</option></select></label>
+<svg viewBox="0 0 640 285" id="chart" role="img" aria-label="底座转角随时间变化"></svg>
+<b id="stats"></b><p id="legend"></p><label>读取 lab5 CSV<input type="file" id="csv" accept=".csv"></label></article></section>
+<footer>在 PowerShell 中进入 simulation 目录运行命令。讲义建议用 Obsidian 打开。<a href="knowledge/curriculum.md">完整课表</a> · <a href="progress/journal.md">实验记录</a></footer>
+<script>
+const $=id=>document.getElementById(id), lessons=[["落球的第一帧","预测首次触地并检查离散误差","ball.xml"],["固定相机下的桌面","量出桌面、方块和投影位置","desk.xml"],["两根杆的末端在哪里","用两种姿态验证局部坐标与正运动学","two.xml"],["读懂 SO-ARM101","沿 include 和 joint 核对 6 路驱动与限位","so101/scene.xml"],["让底座转过二十度","比较 10 Hz 与 50 Hz 的控制误差，交付 exp01","so101/scene.xml"]];
+lessons.forEach(([title,goal],i)=>{
+ let b=document.createElement('button'),n=i+1;b.textContent='0'+n+' '+title;
+ b.onclick=()=>{for(let el of $('tabs').children)el.setAttribute('aria-pressed',el===b);$('name').textContent=title;$('goal').textContent=goal;$('note').href='knowledge/01-foundations/S0'+n+'.md';$('cmd').textContent='.\\sim.cmd '+n+' --gui\n.\\sim.cmd '+n};
+ $('tabs').append(b);if(!i)b.click()
+});
+function fall(){let h=$('h').value/100;$('height').textContent=h.toFixed(2);$('fall').textContent=(1000*Math.sqrt(2*(h-.04)/9.81)).toFixed(1)+' ms'}
+$('h').oninput=fall;fall();
+function plot(a,live){
+ let hi=Math.max(5,...a.flatMap(v=>v.slice(1))),lo=Math.min(0,...a.flatMap(v=>v.slice(1))),y=v=>235-205*(v-lo)/(hi-lo),x=t=>55+555*t/a.at(-1)[0],s='';
+ for(let k=0;k<=4;k++){let v=lo+(hi-lo)*k/4;s+='<path stroke="#365259" d="M55 '+y(v)+'h555"/><text fill="#cbdcdb" x="2" y="'+(y(v)+4)+'">'+v.toFixed(1)+'°</text><text fill="#cbdcdb" x="'+(45+k*138.75)+'" y="262">'+(a.at(-1)[0]*k/4).toFixed(1)+'s</text>'}
+ for(let j of [1,2])s+='<polyline fill="none" stroke="'+(j===1?'#ffbc76':'#79e0cd')+'" stroke-width="2.5" points="'+a.map(v=>x(v[0])+','+y(v[j])).join(' ')+'"/>';
+ $('chart').innerHTML=s;
+ let e=a.map(v=>Math.abs(v[1]-v[2]));
+ $('stats').textContent=live?'RMSE '+Math.sqrt(e.reduce((b,v)=>b+v*v,0)/e.length).toFixed(3)+'°　峰值 '+Math.max(...e).toFixed(3)+'°':'理论预览 · 未加载 CSV';
+ $('legend').textContent=live?'橙色为施加目标，青色为实测。切换间隔可返回预览。':'橙色为采样保持目标，青色为连续参考。这里不模拟动力学。'
+}
+function preview(){let h=+$('hold').value;$('csv').value='';plot(Array.from({length:400},(_,i)=>[(i+1)*.005,Math.min(20,Math.floor(i/h)*h*.1),Math.min(20,(i+1)*.1)]),false)}
+$('hold').onchange=preview;preview();
+$('csv').onchange=async e=>{try{let file=e.target.files[0];if(!file||file.size>2e6)throw Error();let [head,...lines]=(await file.text()).trim().split(/\r?\n/);if(head!=='time_s,q0,q1,q2,q3,q4,q5,u0,u1,u2,u3,u4,u5'||lines.length!==400)throw Error();let a=lines.map((l,i)=>{let v=l.split(',').map(Number);if(v.length!==13||!v.every(Number.isFinite)||Math.abs(v[0]-(i+1)*.005)>1e-6)throw Error();return [v[0],v[7]*180/Math.PI,v[1]*180/Math.PI]});plot(a,true)}catch{preview();$('stats').textContent='请选择第 5 课原始 CSV（400 行）'}}
+</script></html>

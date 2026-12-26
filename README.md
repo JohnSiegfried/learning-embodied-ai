@@ -2,6 +2,10 @@
 
 > 基于 [curriculum-builder](https://github.com/doloveplayer/curriculum-builder) 构建的结构化具身智能课程与学习笔记。多设备同步使用，主学习环境为 Obsidian。
 
+## 仿真实验课
+
+[SO-ARM101 · MuJoCo 动手课](simulation/README.md) · [18 课路线](simulation/knowledge/curriculum.md) · [第一课](simulation/knowledge/01-foundations/S01.md)。仿真与理论分开记录进度。
+
 ## 课程结构
 
 | Phase | 主题 | 状态 |

@@ -1,0 +1,25 @@
+<mujoco model="03 Two links">
+  <compiler angle="radian"/>
+  <option gravity="0 0 0" timestep=".002" integrator="implicitfast"/>
+  <default>
+    <joint axis="0 0 1" damping=".1" armature=".01" range="-3.14 3.14"/>
+    <position kp="10" kv=".7" ctrlrange="-3 3"/>
+  </default>
+  <worldbody>
+    <light pos="0 0 1"/>
+    <geom type="plane" size=".5 .5 .01" rgba=".1 .2 .26 1"/>
+    <body name="upper" pos="0 0 .06">
+      <joint name="a"/>
+      <geom type="capsule" fromto="0 0 0 .15 0 0" size=".012" rgba=".2 .7 .9 1"/>
+      <body name="lower" pos=".15 0 0">
+        <joint name="b"/>
+        <geom type="capsule" fromto="0 0 0 .10 0 0" size=".009" rgba="1 .5 .1 1"/>
+        <site name="tip" pos=".1 0 0" size=".012"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="base" joint="a"/>
+    <position name="elbow" joint="b"/>
+  </actuator>
+</mujoco>
