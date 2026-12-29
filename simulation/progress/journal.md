@@ -1,7 +1,7 @@
 ---
 tags: [simulation, mujoco, SO101]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-29
 status: draft
 ---
 
@@ -11,11 +11,24 @@ status: draft
 
 ## 1.1 落球的第一帧
 
-- 预测与假设：
-- 参数、版本及命令：
+- 预测与假设：球心初始高 50 cm、半径 4 cm 时，预测下落距离 46 cm、触地瞬间球心离地板 4 cm；高度改为 0.8 m 时，预测首次触地约 0.39 s。
+- 参数、版本及命令：`Native 4.2.0`、`models/ball.xml`（`timestep=0.002 s`，`integrator="Euler"`，`g=9.81 m/s^2`，`r=0.04 m`）；依次运行 `.\sim.cmd 1 --gui`、`.\sim.cmd 1`、`.\sim.cmd 1 --height 0.8`、`.\sim.cmd test 1`。
 - 结果与单位、证据路径：
-- 失败原因与下一次改变：
-- [ ] 能独立重现并回答面试题
+  - GUI：Reset 后球回到高处，暂停单步推进时球缓慢下移。
+  - `h=0.5 m`：`nq nv nu = 7 6 0`；`continuous impact = 0.306238 s`，`first z<=r = 0.306 s`；`z(0.1 s) = 0.449969 m`，`final = 0.039633 m`；本地证据 `runs/lab1_0.5_20_4.csv`。
+  - `h=0.8 m`：`nq nv nu = 7 6 0`；`continuous impact = 0.393629 s`，`first z<=r = 0.394 s`；`z(0.1 s) = 0.749969 m`，`final = 0.039633 m`；本地证据 `runs/lab1_0.8_20_4.csv`。
+- 失败原因与下一次改变：`exercises/tasks.py` 初版写成 `sqrt(2(h - r) / g)` 缺少 `math.` 前缀和显式乘号 `*`；修正为 `math.sqrt(2 * (h - r) / g)` 后通过 `PASS 1`。追问“步长减半”时初答“会减少但不会减半”，复盘澄清：半隐式欧拉超前项 $-\frac{1}{2}gt\Delta t$ 减半后，首次越界时间是向理论值 $t_*$ 收拢（非单调减小），误差上界缩小但不一定单次恰好减半。
+- [x] 能独立重现并回答验收追问（注：0.06 m 半径副本及 FPS 面试自测留作可选复习）
+
+```text
+日期 / 课号 / 当前步骤：2026-12-29 / 1.1 / 已验收完成，准备进入 1.2
+学员预测与解释：h=0.5 m 预测下落 46 cm、触地时球心高 4 cm；h=0.8 m 预测约 0.39 s；步长减半判断不会减半并指出离散超前项。
+学员实际命令、参数、读数、单位、证据路径：.\sim.cmd 1 --gui（Reset 复位、单步缓慢下移）；.\sim.cmd 1（Native 4.2.0，nq/nv/nu=7/6/0，continuous=0.306238 s，first z<=r=0.306 s，z@0.1s=0.449969 m，final=0.039633 m，runs/lab1_0.5_20_4.csv）；.\sim.cmd 1 --height 0.8（continuous=0.393629 s，first z<=r=0.394 s，z@0.1s=0.749969 m，final=0.039633 m，runs/lab1_0.8_20_4.csv）。
+教师复跑结果（如有）：无（全部由学员亲自执行，教师仅只读核对 exercises/tasks.py）。
+卡点 / 已给提示级别 / 学员修正：不明确 tasks.py 用途 → 说明接口与公式；初版 sqrt(2(h - r) / g) 缺前缀和乘号 → 1-2 级提示 → 自行改为 math.sqrt(2 * (h - r) / g) 通过。
+练习测试 / 迁移题 / 验收结论 / 是否已 advance：.\sim.cmd test 1 -> PASS 1；步长减半追问完成并澄清收拢方向；学员确认验收通过；已 advance --lesson 1.1。
+下次第一问或第一个操作：进入 1.2「固定相机下的桌面」，预测边长 4 cm 方块放在 8 cm 高桌面上静止后的中心高度。
+```
 
 ## 1.2 固定相机下的桌面
 

@@ -3,7 +3,8 @@ import math
 
 def task1(h,r,g):
     """静止自由落体的首次触地时间，单位 s，h>=r，g>0。"""
-    raise NotImplementedError("TODO")
+    t = math.sqrt(2 * (h - r) / g)
+    return t
 
 def task2(x,y):
     """方块轴对齐，中心 (x,y) 是否让整个底面落在纸内？含边界。"""
